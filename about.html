@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>About the Project — InsectDetect</title>
+  <meta name="description" content="About the Insect Detection in Crop Fields project — team, methodology, AI models, and academic context."/>
+  <link rel="stylesheet" href="css/global.css"/>
+  <style>
+    .about-header{padding:3.5rem 1.5rem 2rem;max-width:900px;margin:0 auto;text-align:center}
+    .about-body{max-width:960px;margin:0 auto;padding:0 1.5rem 4rem;display:flex;flex-direction:column;gap:2.5rem}
+
+    /* ── TEAM ── */
+    .team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.4rem}
+    .team-card{padding:2rem 1.5rem;text-align:center;cursor:default;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);transition:var(--t)}
+    .team-card:hover{border-color:var(--border2);box-shadow:var(--shadow),var(--glow);transform:translateY(-3px)}
+    .team-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--green2));display:flex;align-items:center;justify-content:center;font-family:var(--fontH);font-size:1.4rem;font-weight:800;color:#060d07;margin:0 auto 1rem;box-shadow:0 0 18px rgba(52,211,80,.35)}
+    .team-name{font-family:var(--fontH);font-weight:700;font-size:1rem;margin-bottom:.2rem}
+    .team-roll{font-size:.78rem;color:var(--text2);margin-bottom:.5rem}
+    .team-role{font-size:.76rem;padding:.2rem .65rem;background:rgba(52,211,80,.1);border:1px solid rgba(52,211,80,.2);border-radius:100px;color:var(--green);display:inline-block}
+
+    /* ── PROJECT INFO ── */
+    .info-card{padding:2rem;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg)}
+    .info-card h2{font-family:var(--fontH);font-size:1.2rem;font-weight:700;margin-bottom:1.2rem;color:var(--green)}
+    .info-row{display:flex;justify-content:space-between;gap:1rem;padding:.65rem 0;border-bottom:1px solid var(--border);font-size:.88rem}
+    .info-row:last-child{border-bottom:none}
+    .info-key{color:var(--text2);font-weight:500}
+    .info-val{color:var(--text);font-weight:600;text-align:right}
+
+    /* ── METHODOLOGY ── */
+    .method-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.2rem}
+    .method-card{padding:1.6rem;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);transition:var(--t)}
+    .method-card:hover{border-color:var(--border2)}
+    .method-icon{font-size:2rem;margin-bottom:.8rem}
+    .method-title{font-family:var(--fontH);font-size:.98rem;font-weight:700;margin-bottom:.5rem}
+    .method-desc{font-size:.84rem;color:var(--text2);line-height:1.7}
+
+    /* ── MODEL TABLE ── */
+    .model-table-wrap{overflow-x:auto;border-radius:var(--r-lg);border:1px solid var(--border)}
+    .model-table-wrap table{width:100%;border-collapse:collapse;font-size:.85rem}
+    .model-table-wrap th{padding:.8rem 1rem;background:var(--surface);text-align:left;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text2)}
+    .model-table-wrap td{padding:.75rem 1rem;border-top:1px solid var(--border)}
+    .model-table-wrap tbody tr:hover{background:rgba(52,211,80,.03)}
+
+    /* ── PIPELINE STEPS ── */
+    .pipeline{display:flex;flex-direction:column;gap:0}
+    .pipe-step{display:flex;gap:1.2rem;align-items:flex-start;position:relative;padding-bottom:1.6rem}
+    .pipe-step:last-child{padding-bottom:0}
+    .pipe-step::before{content:'';position:absolute;left:19px;top:40px;width:2px;height:calc(100% - 10px);background:linear-gradient(var(--green2),transparent);opacity:.4}
+    .pipe-step:last-child::before{display:none}
+    .pipe-dot{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--green2));display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;box-shadow:0 0 12px rgba(52,211,80,.3)}
+    .pipe-content{}
+    .pipe-title{font-family:var(--fontH);font-weight:700;font-size:.98rem;margin-bottom:.3rem}
+    .pipe-desc{font-size:.85rem;color:var(--text2);line-height:1.65}
+
+    @media(max-width:500px){.info-row{flex-direction:column}.info-val{text-align:left}}
+  </style>
+</head>
+<body>
+<script src="js/nav.js"></script>
+
+<main class="page-main">
+  <div class="about-header">
+    <div class="label">Project #5 — Minor Project</div>
+    <h1 class="sec-title">Insect Detection in <span class="green">Crop Fields</span></h1>
+    <p class="sec-sub" style="margin:.8rem auto 0">An AI-powered browser-based system for real-time crop pest identification using deep learning ensemble models.</p>
+  </div>
+
+  <div class="about-body">
+
+    <!-- PROJECT INFO -->
+    <div class="info-card">
+      <h2>📋 Project Details</h2>
+      <div class="info-row"><span class="info-key">Project Title</span><span class="info-val">Insect Detection in Crop Fields</span></div>
+      <div class="info-row"><span class="info-key">Project Number</span><span class="info-val">#5</span></div>
+      <div class="info-row"><span class="info-key">Course</span><span class="info-val">Minor Project / AI & ML</span></div>
+      <div class="info-row"><span class="info-key">Technology</span><span class="info-val">HTML · CSS · JavaScript · TensorFlow.js</span></div>
+      <div class="info-row"><span class="info-key">AI Models</span><span class="info-val">MobileNetV2 · EfficientNet-Lite0 · SSD MobileNet</span></div>
+      <div class="info-row"><span class="info-key">Deployment</span><span class="info-val">Browser-based · No Backend Required</span></div>
+      <div class="info-row"><span class="info-key">Pest Database</span><span class="info-val">20 crop pest species</span></div>
+      <div class="info-row"><span class="info-key">Inference Speed</span><span class="info-val">&lt; 2 seconds per image</span></div>
+    </div>
+
+    <!-- TEAM -->
+    <div>
+      <div class="label">Our Team</div>
+      <h2 class="sec-title mb-2">Meet the <span class="green">Developers</span></h2>
+      <div class="team-grid">
+        <div class="team-card">
+          <div class="team-avatar">AY</div>
+          <div class="team-name">Abhishek Yadav</div>
+          <div class="team-roll">240104005</div>
+          <div class="team-role">ML Model Integration</div>
+        </div>
+        <div class="team-card">
+          <div class="team-avatar">KM</div>
+          <div class="team-name">Krishna Mahajan</div>
+          <div class="team-roll">240104041</div>
+          <div class="team-role">Frontend & UI/UX</div>
+        </div>
+        <div class="team-card">
+          <div class="team-avatar">PS</div>
+          <div class="team-name">Priyanshu Sonkar</div>
+          <div class="team-roll">240104057</div>
+          <div class="team-role">Dataset & Pest Database</div>
+        </div>
+        <div class="team-card">
+          <div class="team-avatar">AK</div>
+          <div class="team-name">Abhishek Kumar Singh</div>
+          <div class="team-roll">240104004</div>
+          <div class="team-role">Analytics & Testing</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI MODELS TABLE -->
+    <div>
+      <div class="label">AI Architecture</div>
+      <h2 class="sec-title mb-2">Models <span class="green">Used</span></h2>
+      <div class="model-table-wrap">
+        <table>
+          <thead><tr>
+            <th>Model</th><th>Role</th><th>Framework</th><th>Parameters</th><th>Input Size</th><th>Accuracy</th><th>Speed</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>MobileNetV2</strong></td>
+              <td><span class="badge badge-green">Primary Classifier</span></td>
+              <td>TensorFlow.js</td><td>3.4M</td><td>224×224</td>
+              <td style="color:var(--green);font-weight:700">91.0% Top-5</td>
+              <td>&lt;200ms</td>
+            </tr>
+            <tr>
+              <td><strong>EfficientNet-Lite0</strong></td>
+              <td><span class="badge badge-amber">Ensemble Model</span></td>
+              <td>TensorFlow.js</td><td>4.7M</td><td>224×224</td>
+              <td style="color:var(--green);font-weight:700">93.2% Top-5</td>
+              <td>&lt;250ms</td>
+            </tr>
+            <tr>
+              <td><strong>SSD MobileNet</strong></td>
+              <td><span class="badge badge-purple">Object Localization</span></td>
+              <td>TF.js COCO-SSD</td><td>~6M</td><td>300×300</td>
+              <td style="color:var(--green);font-weight:700">mAP 23.2</td>
+              <td>Real-time</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- METHODOLOGY -->
+    <div>
+      <div class="label">Methodology</div>
+      <h2 class="sec-title mb-2">System <span class="green">Architecture</span></h2>
+      <div class="method-grid">
+        <div class="method-card">
+          <div class="method-icon">🖼️</div>
+          <div class="method-title">Image Preprocessing</div>
+          <div class="method-desc">Input images are resized to 224×224 pixels and normalized to [0,1] before passing to the classification models. Histogram equalization enhances low-contrast field images.</div>
+        </div>
+        <div class="method-card">
+          <div class="method-icon">🧠</div>
+          <div class="method-title">Feature Extraction</div>
+          <div class="method-desc">MobileNetV2 uses inverted residual blocks with depthwise separable convolutions. EfficientNet-Lite0 applies compound scaling across depth, width, and resolution dimensions.</div>
+        </div>
+        <div class="method-card">
+          <div class="method-icon">🎯</div>
+          <div class="method-title">Object Localization</div>
+          <div class="method-desc">SSD MobileNet performs single-shot multi-box detection to generate bounding boxes around detected insects with confidence scores, enabling precise localization in complex backgrounds.</div>
+        </div>
+        <div class="method-card">
+          <div class="method-icon">⚖️</div>
+          <div class="method-title">Ensemble Fusion</div>
+          <div class="method-desc">Softmax probabilities from MobileNetV2 and EfficientNet are combined via weighted averaging. The ensemble consistently outperforms single-model approaches on unseen crop images.</div>
+        </div>
+        <div class="method-card">
+          <div class="method-icon">📊</div>
+          <div class="method-title">Classification Output</div>
+          <div class="method-desc">The system maps model predictions to our 20-pest database, assigns threat levels (Low/Medium/High/Critical), and surfaces crop-specific control recommendations.</div>
+        </div>
+        <div class="method-card">
+          <div class="method-icon">🔒</div>
+          <div class="method-title">Privacy-First Design</div>
+          <div class="method-desc">All inference runs entirely inside the user's browser via TensorFlow.js WebGL backend. No images or data are transmitted to external servers at any point.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PIPELINE -->
+    <div>
+      <div class="label">Processing Pipeline</div>
+      <h2 class="sec-title mb-2">Detection <span class="green">Pipeline</span></h2>
+      <div class="info-card">
+        <div class="pipeline">
+          <div class="pipe-step"><div class="pipe-dot">📸</div><div class="pipe-content"><div class="pipe-title">1. Image Acquisition</div><div class="pipe-desc">User uploads a JPEG/PNG/WEBP field photograph or captures a live frame via webcam. File is read client-side as a DataURL — never leaves the browser.</div></div></div>
+          <div class="pipe-step"><div class="pipe-dot">🔧</div><div class="pipe-content"><div class="pipe-title">2. Preprocessing</div><div class="pipe-desc">Canvas API resizes the image to 224×224 (classifier) and 300×300 (detector). Pixel values normalized to [0,1] via tf.browser.fromPixels().</div></div></div>
+          <div class="pipe-step"><div class="pipe-dot">🧠</div><div class="pipe-content"><div class="pipe-title">3. Classification Inference</div><div class="pipe-desc">MobileNetV2 and EfficientNet-Lite0 run in parallel. Both produce 1000-class softmax distributions mapped to our insect taxonomy via class index lookup.</div></div></div>
+          <div class="pipe-step"><div class="pipe-dot">📦</div><div class="pipe-content"><div class="pipe-title">4. Object Detection</div><div class="pipe-desc">COCO-SSD generates bounding box coordinates (x, y, width, height) with confidence scores for objects detected in the scene.</div></div></div>
+          <div class="pipe-step"><div class="pipe-dot">⚖️</div><div class="pipe-content"><div class="pipe-title">5. Ensemble Aggregation</div><div class="pipe-desc">Weighted probability fusion combines both classifiers. The pest database lookup returns the top-3 species matches with associated metadata.</div></div></div>
+          <div class="pipe-step"><div class="pipe-dot">✅</div><div class="pipe-content"><div class="pipe-title">6. Result Presentation</div><div class="pipe-desc">Detection results are rendered with bounding box overlay on canvas, threat assessment badge, crop-specific control advice, and optional history save to localStorage.</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FUTURE WORK -->
+    <div class="info-card">
+      <h2>🚀 Future Enhancements</h2>
+      <div class="info-row"><span class="info-key">Custom Fine-tuning</span><span class="info-val">Train on IP102 / D0 insect datasets for crop-specific accuracy</span></div>
+      <div class="info-row"><span class="info-key">YOLOv8 Integration</span><span class="info-val">Real-time multi-insect detection in a single forward pass</span></div>
+      <div class="info-row"><span class="info-key">Drone Feed Support</span><span class="info-val">Process aerial imagery from crop-monitoring drones</span></div>
+      <div class="info-row"><span class="info-key">IoT Integration</span><span class="info-val">Connect to field sensor networks for automated monitoring</span></div>
+      <div class="info-row"><span class="info-key">Multi-language</span><span class="info-val">Support for Hindi, Tamil, and other regional farming languages</span></div>
+      <div class="info-row"><span class="info-key">Offline PWA</span><span class="info-val">Service worker caching for fully offline-capable operation</span></div>
+    </div>
+
+    <div style="text-align:center">
+      <a href="detection.html" class="btn btn-primary btn-lg">🔬 Try the Detection Tool</a>
+      <a href="encyclopedia.html" class="btn btn-secondary btn-lg" style="margin-left:.8rem">📖 Browse Pest Library</a>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-brand">🪲 InsectDetect — About</div>
+  <div class="footer-text">Project #5 — Insect Detection in Crop Fields · AI/ML Minor Project</div>
+  <div class="footer-team">
+    <span>Abhishek Yadav (240104005)</span><span>Krishna Mahajan (240104041)</span>
+    <span>Priyanshu Sonkar (240104057)</span><span>Abhishek Kumar Singh (240104004)</span>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Pest Encyclopedia — InsectDetect</title>
+  <meta name="description" content="Complete database of 20 crop pest insects with identification, damage symptoms, lifecycle information, and control methods."/>
+  <link rel="stylesheet" href="css/global.css"/>
+  <style>
+    .enc-header{padding:3rem 1.5rem 2rem;max-width:1280px;margin:0 auto}
+    /* ── SEARCH & FILTER BAR ── */
+    .filter-bar{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin-top:1.8rem;padding:1.2rem 1.5rem;background:var(--surface);border-radius:var(--r-lg);border:1px solid var(--border)}
+    .search-wrap{position:relative;flex:1;min-width:200px}
+    .search-icon{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);color:var(--text2);font-size:.95rem;pointer-events:none}
+    #searchInput{width:100%;padding:.62rem .9rem .62rem 2.4rem;background:var(--card);border:1px solid var(--border);border-radius:var(--r-md);color:var(--text);font-size:.88rem;font-family:var(--font);transition:var(--t);outline:none}
+    #searchInput:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(52,211,80,.1)}
+    .filter-select{padding:.6rem .9rem;background:var(--card);border:1px solid var(--border);border-radius:var(--r-md);color:var(--text);font-size:.85rem;font-family:var(--font);cursor:pointer;outline:none}
+    .filter-select:focus{border-color:var(--green)}
+    .results-count{font-size:.82rem;color:var(--text2);white-space:nowrap}
+    /* ── GRID ── */
+    .enc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1.4rem;padding:1.5rem;max-width:1280px;margin:0 auto}
+    /* ── PEST CARD ── */
+    .pest-card{border-radius:var(--r-lg);overflow:hidden;cursor:pointer;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow);transition:var(--t)}
+    .pest-card:hover{border-color:var(--border2);box-shadow:var(--shadow),var(--glow);transform:translateY(-3px)}
+    .pest-card-top{padding:1.4rem 1.4rem 1rem;display:flex;align-items:flex-start;gap:1rem}
+    .pest-emoji-wrap{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.9rem;flex-shrink:0}
+    .pest-info{flex:1;min-width:0}
+    .pest-name{font-family:var(--fontH);font-size:1.05rem;font-weight:700;margin-bottom:.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .pest-sci{font-size:.76rem;color:var(--text2);font-style:italic;margin-bottom:.5rem}
+    .pest-badges{display:flex;gap:.35rem;flex-wrap:wrap}
+    .pest-desc{padding:0 1.4rem .9rem;font-size:.83rem;color:var(--text2);line-height:1.65;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .pest-footer{padding:.85rem 1.4rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+    .pest-crops{font-size:.76rem;color:var(--text2)}
+    /* ── MODAL ── */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);z-index:2000;display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;pointer-events:none;transition:opacity .25s}
+    .modal-overlay.open{opacity:1;pointer-events:all}
+    .modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r-xl);width:100%;max-width:640px;max-height:90vh;overflow-y:auto;padding:2.2rem;position:relative;transform:scale(.96);transition:transform .25s}
+    .modal-overlay.open .modal{transform:scale(1)}
+    .modal-close{position:absolute;top:1.2rem;right:1.2rem;width:32px;height:32px;border-radius:50%;background:rgba(52,211,80,.1);border:1px solid var(--border);color:var(--text2);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--t)}
+    .modal-close:hover{background:rgba(239,68,68,.15);color:var(--red)}
+    .modal-head{display:flex;align-items:flex-start;gap:1.2rem;margin-bottom:1.6rem}
+    .modal-emoji{font-size:3.5rem;line-height:1}
+    .modal-title{font-family:var(--fontH);font-size:1.6rem;font-weight:800;line-height:1.2}
+    .modal-sci{font-size:.88rem;color:var(--text2);font-style:italic;margin-top:.2rem}
+    .modal-badges{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.6rem}
+    .modal-section{margin-bottom:1.4rem}
+    .modal-section-title{font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--text2);margin-bottom:.7rem;padding-bottom:.35rem;border-bottom:1px solid var(--border)}
+    .modal-section-title.organic{color:var(--green)}
+    .modal-section-title.chemical{color:var(--amber)}
+    .crop-chips{display:flex;gap:.35rem;flex-wrap:wrap}
+    /* ── EMPTY STATE ── */
+    .empty{text-align:center;padding:4rem 1rem;color:var(--text2)}
+    .empty .e-icon{font-size:3rem;margin-bottom:1rem;opacity:.4}
+    @media(max-width:640px){.filter-bar{flex-direction:column;align-items:stretch}.modal{padding:1.5rem}}
+  </style>
+</head>
+<body>
+<script src="js/nav.js"></script>
+<script src="js/insect-db.js"></script>
+
+<main class="page-main">
+  <div class="enc-header">
+    <div class="label">Pest Library</div>
+    <h1 class="sec-title">Crop Pest <span class="green">Encyclopedia</span></h1>
+    <p class="sec-sub">Detailed profiles of 20 common agricultural pests — identification, damage patterns, and control strategies.</p>
+
+    <div class="filter-bar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Search pests, crops, symptoms..."/>
+      </div>
+      <select class="filter-select" id="threatFilter">
+        <option value="">All Threat Levels</option>
+        <option value="Critical">🚨 Critical</option>
+        <option value="High">🔶 High</option>
+        <option value="Medium">⚠️ Medium</option>
+        <option value="Low">✅ Low</option>
+      </select>
+      <select class="filter-select" id="catFilter">
+        <option value="">All Categories</option>
+        <option value="Sap-sucking">Sap-sucking</option>
+        <option value="Chewing">Chewing</option>
+        <option value="Boring">Boring</option>
+      </select>
+      <select class="filter-select" id="sortFilter">
+        <option value="name">Sort: Name A–Z</option>
+        <option value="threat">Sort: Threat Level</option>
+        <option value="id">Sort: Default</option>
+      </select>
+      <span class="results-count" id="resultsCount">20 pests found</span>
+    </div>
+  </div>
+
+  <div class="enc-grid" id="encGrid"></div>
+</main>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="pestModal" role="dialog" aria-modal="true">
+    <button class="modal-close" id="modalClose" aria-label="Close">✕</button>
+    <div class="modal-head">
+      <div id="mEmoji"></div>
+      <div>
+        <div class="modal-title" id="mName"></div>
+        <div class="modal-sci" id="mSci"></div>
+        <div class="modal-badges" id="mBadges"></div>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-section-title">About</div>
+      <p style="font-size:.88rem;line-height:1.75;color:var(--text2)" id="mDesc"></p>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-section-title">Affected Crops</div>
+      <div class="crop-chips" id="mCrops"></div>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-section-title">⚠️ Damage Symptoms</div>
+      <ul class="info-list" id="mDamage"></ul>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-section-title organic">🌿 Organic / Biological Control</div>
+      <ul class="info-list" id="mOrganic"></ul>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-section-title chemical">⚗️ Chemical Control</div>
+      <ul class="info-list" id="mChemical"></ul>
+    </div>
+
+    <a href="detection.html" class="btn btn-primary w-full" style="justify-content:center;margin-top:.5rem">🔬 Detect This Pest Now</a>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-brand">🪲 InsectDetect — Pest Encyclopedia</div>
+  <div class="footer-text">20 crop pest profiles with identification, damage & control info</div>
+  <div class="footer-team">
+    <span>Abhishek Yadav (240104005)</span><span>Krishna Mahajan (240104041)</span>
+    <span>Priyanshu Sonkar (240104057)</span><span>Abhishek Kumar Singh (240104004)</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const grid    = document.getElementById('encGrid');
+  const search  = document.getElementById('searchInput');
+  const threat  = document.getElementById('threatFilter');
+  const cat     = document.getElementById('catFilter');
+  const sort    = document.getElementById('sortFilter');
+  const countEl = document.getElementById('resultsCount');
+  const overlay = document.getElementById('modalOverlay');
+  const mClose  = document.getElementById('modalClose');
+  const THREAT_ORDER = {Critical:4,High:3,Medium:2,Low:1};
+
+  function filtered() {
+    let data = [...INSECT_DB];
+    const q = search.value.toLowerCase();
+    if (q) data = data.filter(i =>
+      i.name.toLowerCase().includes(q) ||
+      i.sci.toLowerCase().includes(q) ||
+      i.crops.some(c => c.toLowerCase().includes(q)) ||
+      i.damage.some(d => d.toLowerCase().includes(q)) ||
+      i.desc.toLowerCase().includes(q));
+    if (threat.value) data = data.filter(i => i.threat === threat.value);
+    if (cat.value)   data = data.filter(i => i.cat === cat.value);
+    const s = sort.value;
+    if (s === 'name')   data.sort((a,b) => a.name.localeCompare(b.name));
+    else if (s === 'threat') data.sort((a,b) => (THREAT_ORDER[b.threat]||0)-(THREAT_ORDER[a.threat]||0));
+    return data;
+  }
+
+  function render() {
+    const data = filtered();
+    countEl.textContent = `${data.length} pest${data.length!==1?'s':''} found`;
+    if (!data.length) {
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="e-icon">🔍</div><p>No pests match your search.<br><span style="font-size:.84rem">Try different keywords or clear filters.</span></p></div>`;
+      return;
+    }
+    grid.innerHTML = data.map(i => {
+      const tc = THREAT_CFG[i.threat] || THREAT_CFG.Medium;
+      return `<div class="pest-card" data-id="${i.id}">
+        <div class="pest-card-top">
+          <div class="pest-emoji-wrap" style="background:${i.clr}22;border:1px solid ${i.clr}44">${i.emoji}</div>
+          <div class="pest-info">
+            <div class="pest-name">${i.name}</div>
+            <div class="pest-sci">${i.sci}</div>
+            <div class="pest-badges">
+              <span class="badge ${tc.badge}">${tc.icon} ${i.threat}</span>
+              <span class="badge badge-gray">${i.cat}</span>
+            </div>
+          </div>
+        </div>
+        <div class="pest-desc">${i.desc}</div>
+        <div class="pest-footer">
+          <div class="pest-crops">🌾 ${i.crops.slice(0,3).join(' · ')}${i.crops.length>3?'…':''}</div>
+          <span class="btn btn-secondary btn-sm">View Details →</span>
+        </div>
+      </div>`;
+    }).join('');
+
+    grid.querySelectorAll('.pest-card').forEach(card => {
+      card.addEventListener('click', () => openModal(+card.dataset.id));
+    });
+  }
+
+  function openModal(id) {
+    const i = INSECT_DB.find(x => x.id === id);
+    if (!i) return;
+    const tc = THREAT_CFG[i.threat] || THREAT_CFG.Medium;
+    document.getElementById('mEmoji').textContent = i.emoji;
+    document.getElementById('mEmoji').style.fontSize = '3.2rem';
+    document.getElementById('mName').textContent = i.name;
+    document.getElementById('mSci').textContent  = i.sci;
+    document.getElementById('mDesc').textContent = i.desc;
+    document.getElementById('mBadges').innerHTML = `
+      <span class="badge ${tc.badge}">${tc.icon} ${i.threat}</span>
+      <span class="badge badge-gray">${i.cat}</span>
+      <span class="badge badge-blue">📅 ${i.season}</span>`;
+    document.getElementById('mCrops').innerHTML   = i.crops.map(c=>`<span class="crop-chip">${c}</span>`).join('');
+    document.getElementById('mDamage').innerHTML  = i.damage.map(d=>`<li>${d}</li>`).join('');
+    document.getElementById('mOrganic').innerHTML = i.organic.map(c=>`<li>${c}</li>`).join('');
+    document.getElementById('mChemical').innerHTML= i.chemical.map(c=>`<li>${c}</li>`).join('');
+
+    // Dynamic info-list style
+    document.querySelectorAll('#pestModal .info-list li').forEach(li => {
+      li.style.cssText = 'display:flex;align-items:flex-start;gap:.5rem;font-size:.86rem;line-height:1.6;color:var(--text2)';
+      li.innerHTML = `<span style="color:var(--green);flex-shrink:0;margin-top:.1rem">▸</span>${li.textContent}`;
+    });
+
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  mClose.addEventListener('click', closeModal);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+  [search, threat, cat, sort].forEach(el => el.addEventListener('input', render));
+
+  render();
+})();
+</script>
+</body>
+</html>

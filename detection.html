@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Insect Detection Tool — InsectDetect</title>
+  <meta name="description" content="Upload a crop field image or use webcam for real-time AI-powered insect detection using MobileNetV2 and EfficientNet models."/>
+  <link rel="stylesheet" href="css/global.css"/>
+  <!-- TensorFlow.js + COCO-SSD -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <style>
+    .det-layout{display:grid;grid-template-columns:1fr 1fr;gap:2rem;max-width:1280px;margin:0 auto;padding:2rem 1.5rem}
+    /* ── LEFT PANEL ── */
+    .upload-zone{border:2px dashed rgba(52,211,80,.25);border-radius:var(--r-lg);padding:2.5rem;text-align:center;cursor:pointer;transition:var(--t);position:relative;background:rgba(52,211,80,.03)}
+    .upload-zone:hover,.upload-zone.drag{border-color:var(--green);background:rgba(52,211,80,.07)}
+    .upload-zone.drag{box-shadow:var(--glow)}
+    .upload-icon{font-size:3.5rem;margin-bottom:1rem}
+    .upload-title{font-family:var(--fontH);font-size:1.15rem;font-weight:700;margin-bottom:.4rem}
+    .upload-sub{color:var(--text2);font-size:.85rem}
+    #fileInput{display:none}
+    .upload-actions{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;margin-top:1.5rem}
+    /* ── CANVAS ── */
+    .canvas-wrap{position:relative;border-radius:var(--r-lg);overflow:hidden;background:#000;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center}
+    .canvas-wrap canvas,#previewImg{width:100%;height:100%;object-fit:contain;display:block}
+    #detectionCanvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+    .cam-controls{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.8rem}
+    /* ── MODEL STATUS ── */
+    .model-status{display:flex;align-items:center;gap:.6rem;padding:.7rem 1rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);font-size:.82rem;margin-bottom:1rem}
+    .model-dot{width:8px;height:8px;border-radius:50%;background:var(--amber);animation:pulse-glow 1.5s infinite;flex-shrink:0}
+    .model-dot.ready{background:var(--green);animation:none;box-shadow:0 0 6px rgba(52,211,80,.6)}
+    /* ── RIGHT PANEL ── */
+    .result-panel{display:flex;flex-direction:column;gap:1.2rem}
+    .result-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;height:280px;color:var(--text2);text-align:center;gap:.8rem}
+    .result-placeholder .icon{font-size:3rem;opacity:.4}
+    /* ── RESULT CARD ── */
+    .result-card{padding:1.6rem}
+    .result-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1.2rem}
+    .result-insect{font-family:var(--fontH);font-size:1.5rem;font-weight:800;line-height:1.2}
+    .result-sci{font-size:.82rem;color:var(--text2);font-style:italic;margin-top:.2rem}
+    .result-emoji{font-size:2.8rem}
+    .conf-bar-wrap{margin:.5rem 0 1rem}
+    .conf-label{display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:.35rem}
+    .conf-pct{font-weight:700;color:var(--green);font-family:var(--fontH);font-size:1rem}
+    /* ── TABS ── */
+    .tabs{display:flex;gap:.25rem;background:var(--surface);border-radius:var(--r-md);padding:.25rem;margin-bottom:1rem}
+    .tab-btn{flex:1;padding:.5rem;border-radius:8px;background:transparent;border:none;color:var(--text2);font-size:.82rem;font-weight:600;cursor:pointer;transition:var(--t)}
+    .tab-btn.active{background:rgba(52,211,80,.15);color:var(--green)}
+    .tab-pane{display:none}.tab-pane.active{display:block}
+    /* ── DAMAGE / CONTROL LISTS ── */
+    .info-list{list-style:none;display:flex;flex-direction:column;gap:.5rem}
+    .info-list li{display:flex;align-items:flex-start;gap:.6rem;font-size:.86rem;line-height:1.5}
+    .info-list li::before{content:'▸';color:var(--green);flex-shrink:0;margin-top:.1rem}
+    .control-section{margin-bottom:1rem}
+    .control-heading{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text2);margin-bottom:.6rem;padding-bottom:.3rem;border-bottom:1px solid var(--border)}
+    .control-heading.organic{color:var(--green)}
+    .control-heading.chemical{color:var(--amber)}
+    /* ── ALTERNATIVES ── */
+    .alt-list{display:flex;flex-direction:column;gap:.6rem}
+    .alt-item{display:flex;align-items:center;gap:.8rem;padding:.6rem .9rem;background:var(--surface);border-radius:var(--r-md);font-size:.84rem}
+    .alt-conf{margin-left:auto;font-size:.76rem;color:var(--text2)}
+    /* ── THREAT BANNER ── */
+    .threat-banner{border-radius:var(--r-md);padding:.9rem 1.2rem;display:flex;align-items:center;gap:.8rem;font-size:.88rem;font-weight:600}
+    /* ── CROPS CHIPS ── */
+    .crops-wrap{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}
+    .crop-chip{padding:.18rem .6rem;background:rgba(52,211,80,.1);border:1px solid rgba(52,211,80,.2);border-radius:100px;font-size:.74rem;color:var(--green)}
+    /* ── HISTORY ── */
+    .history-list{display:flex;flex-direction:column;gap:.6rem;max-height:220px;overflow-y:auto}
+    .hist-item{display:flex;align-items:center;gap:.8rem;padding:.6rem .9rem;background:var(--surface);border-radius:var(--r-md);font-size:.83rem}
+    .hist-time{font-size:.72rem;color:var(--text2);margin-left:auto;white-space:nowrap}
+    /* ── LOADING OVERLAY ── */
+    .loading-overlay{position:absolute;inset:0;background:rgba(6,13,7,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;border-radius:var(--r-lg);z-index:10}
+    .loading-msg{color:var(--text2);font-size:.88rem;text-align:center}
+    .loading-step{font-size:.78rem;color:var(--green);margin-top:.3rem}
+    @media(max-width:900px){.det-layout{grid-template-columns:1fr}}
+    @media(max-width:480px){.upload-actions{flex-direction:column}.cam-controls{flex-direction:column}}
+  </style>
+</head>
+<body>
+<script src="js/nav.js"></script>
+<script src="js/insect-db.js"></script>
+
+<main class="page-main">
+  <div style="padding:2.5rem 1.5rem 1rem;max-width:1280px;margin:0 auto">
+    <div class="label">AI Detection Engine</div>
+    <h1 class="sec-title">Insect <span class="green">Detection Tool</span></h1>
+    <p class="sec-sub">Upload a crop field image or activate your webcam. Our MobileNetV2 + EfficientNet ensemble will identify pest species in real-time.</p>
+  </div>
+
+  <div class="det-layout">
+    <!-- ── LEFT: INPUT ── -->
+    <div>
+      <!-- Model Status -->
+      <div class="model-status" id="modelStatus">
+        <div class="model-dot" id="modelDot"></div>
+        <div>
+          <span id="modelStatusText">Loading TensorFlow.js models...</span>
+          <div style="font-size:.73rem;color:var(--text2)" id="modelDetail">MobileNetV2 · EfficientNet-Lite0 · SSD MobileNet</div>
+        </div>
+      </div>
+
+      <!-- Upload Zone -->
+      <div class="upload-zone" id="uploadZone">
+        <div class="upload-icon">🌾</div>
+        <div class="upload-title">Drop a crop field image here</div>
+        <div class="upload-sub">Supports JPG, PNG, WEBP — up to 15 MB</div>
+        <div class="upload-actions">
+          <button class="btn btn-primary" id="uploadBtn">📁 Choose File</button>
+          <button class="btn btn-secondary" id="camBtn">📷 Use Webcam</button>
+        </div>
+        <input type="file" id="fileInput" accept="image/*"/>
+      </div>
+
+      <!-- Canvas preview -->
+      <div class="canvas-wrap mt-2" id="canvasWrap" style="display:none">
+        <img id="previewImg" alt="Crop field preview"/>
+        <canvas id="detectionCanvas"></canvas>
+        <div class="loading-overlay hidden" id="loadingOverlay">
+          <div class="spinner"></div>
+          <div class="loading-msg">
+            Running AI inference...<br>
+            <span class="loading-step" id="loadStep">Preprocessing image → 224×224</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Webcam mode -->
+      <div class="canvas-wrap mt-2" id="camWrap" style="display:none">
+        <video id="camVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
+        <canvas id="camCanvas"></canvas>
+      </div>
+
+      <div class="cam-controls mt-1" id="camControls" style="display:none">
+        <button class="btn btn-primary" id="captureBtn">📸 Capture & Analyze</button>
+        <button class="btn btn-ghost" id="stopCamBtn">⏹ Stop Camera</button>
+      </div>
+
+      <div class="cam-controls mt-1" id="analyzeBar" style="display:none">
+        <button class="btn btn-primary w-full" id="analyzeBtn">⚡ Analyze Image</button>
+        <button class="btn btn-ghost" id="clearBtn">🗑 Clear</button>
+      </div>
+    </div>
+
+    <!-- ── RIGHT: RESULTS ── -->
+    <div class="result-panel">
+      <!-- Placeholder -->
+      <div class="card" id="resultPlaceholder" style="padding:2.5rem">
+        <div class="result-placeholder">
+          <div class="icon">🔍</div>
+          <div>
+            <div style="font-weight:600;font-size:1rem">No Detection Yet</div>
+            <div style="font-size:.84rem;margin-top:.3rem">Upload or capture a crop field image to begin pest identification.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detection Result (hidden initially) -->
+      <div class="card result-card hidden" id="resultCard">
+        <div class="result-header">
+          <div>
+            <div class="result-insect" id="rName"></div>
+            <div class="result-sci" id="rSci"></div>
+            <div class="crops-wrap mt-1" id="rCrops"></div>
+          </div>
+          <div class="result-emoji" id="rEmoji"></div>
+        </div>
+
+        <!-- Confidence -->
+        <div class="conf-bar-wrap">
+          <div class="conf-label">
+            <span style="color:var(--text2);font-size:.82rem">Confidence Score</span>
+            <span class="conf-pct" id="rConf"></span>
+          </div>
+          <div class="progress"><div class="progress-fill" id="rConfBar" style="width:0"></div></div>
+        </div>
+
+        <!-- Threat -->
+        <div class="threat-banner" id="rThreat"></div>
+
+        <!-- Tabs -->
+        <div class="tabs mt-2">
+          <button class="tab-btn active" data-tab="desc">📋 Info</button>
+          <button class="tab-btn" data-tab="dmg">⚠️ Damage</button>
+          <button class="tab-btn" data-tab="ctrl">💊 Control</button>
+          <button class="tab-btn" data-tab="alt">🔁 Alternatives</button>
+        </div>
+
+        <div class="tab-pane active" id="tab-desc">
+          <p style="font-size:.87rem;line-height:1.7;color:var(--text2)" id="rDesc"></p>
+          <div style="margin-top:.9rem;display:flex;gap:.6rem;flex-wrap:wrap">
+            <span class="badge badge-gray" id="rCat"></span>
+            <span class="badge badge-blue" id="rSeason"></span>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="tab-dmg">
+          <ul class="info-list" id="rDamage"></ul>
+        </div>
+
+        <div class="tab-pane" id="tab-ctrl">
+          <div class="control-section">
+            <div class="control-heading organic">🌿 Organic / Biological Control</div>
+            <ul class="info-list" id="rOrganic"></ul>
+          </div>
+          <div class="control-section">
+            <div class="control-heading chemical">⚗️ Chemical Control</div>
+            <ul class="info-list" id="rChemical"></ul>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="tab-alt">
+          <p style="font-size:.8rem;color:var(--text2);margin-bottom:.7rem">Other possible matches from the model:</p>
+          <div class="alt-list" id="rAlternatives"></div>
+        </div>
+
+        <div class="flex gap-1 mt-3" style="flex-wrap:wrap">
+          <button class="btn btn-secondary btn-sm" id="saveBtn">💾 Save to History</button>
+          <button class="btn btn-ghost btn-sm" id="rePredBtn">🔄 Re-analyze</button>
+          <a href="encyclopedia.html" class="btn btn-ghost btn-sm">📖 Full Details</a>
+        </div>
+      </div>
+
+      <!-- Detection History -->
+      <div class="card" style="padding:1.4rem" id="historyCard">
+        <div class="flex justify-between items-center mb-1">
+          <div style="font-family:var(--fontH);font-weight:700;font-size:.95rem">📜 Detection History</div>
+          <button class="btn btn-ghost btn-sm" id="clearHistBtn">Clear All</button>
+        </div>
+        <div class="history-list" id="historyList">
+          <div style="color:var(--text2);font-size:.84rem;text-align:center;padding:1rem">No detections saved yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-brand">🪲 InsectDetect — AI Detection Tool</div>
+  <div class="footer-text">Models: MobileNetV2 · EfficientNet-Lite0 · SSD MobileNet (TF.js) &nbsp;|&nbsp; All inference runs locally in your browser</div>
+  <div class="footer-team">
+    <span>Abhishek Yadav (240104005)</span><span>Krishna Mahajan (240104041)</span>
+    <span>Priyanshu Sonkar (240104057)</span><span>Abhishek Kumar Singh (240104004)</span>
+  </div>
+</footer>
+
+<script src="js/detection.js"></script>
+</body>
+</html>

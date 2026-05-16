@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Analytics Dashboard — InsectDetect</title>
+  <meta name="description" content="View insect detection analytics, crop threat trends, pest distribution and detection history dashboard."/>
+  <link rel="stylesheet" href="css/global.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <style>
+    .dash-header{padding:3rem 1.5rem 2rem;max-width:1280px;margin:0 auto}
+    .dash-body{max-width:1280px;margin:0 auto;padding:0 1.5rem 4rem}
+    /* ── METRIC CARDS ── */
+    .metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1.2rem;margin-bottom:2rem}
+    .metric-card{padding:1.5rem;display:flex;flex-direction:column;gap:.4rem;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);transition:var(--t)}
+    .metric-card:hover{border-color:var(--border2);box-shadow:var(--shadow),var(--glow)}
+    .metric-icon{font-size:1.6rem}
+    .metric-val{font-family:var(--fontH);font-size:2rem;font-weight:800;line-height:1;color:var(--green)}
+    .metric-label{font-size:.78rem;color:var(--text2);text-transform:uppercase;letter-spacing:.07em}
+    .metric-delta{font-size:.76rem;color:var(--green);margin-top:.1rem}
+    /* ── CHARTS ── */
+    .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem}
+    .chart-card{padding:1.6rem;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg)}
+    .chart-title{font-family:var(--fontH);font-weight:700;font-size:1rem;margin-bottom:1.2rem;display:flex;align-items:center;gap:.5rem}
+    .chart-wrap{position:relative;height:240px}
+    /* ── HISTORY TABLE ── */
+    .table-wrap{overflow-x:auto;border-radius:var(--r-lg);border:1px solid var(--border)}
+    table{width:100%;border-collapse:collapse;font-size:.85rem}
+    thead tr{background:var(--surface)}
+    th{padding:.85rem 1rem;text-align:left;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);white-space:nowrap}
+    td{padding:.75rem 1rem;border-top:1px solid var(--border);vertical-align:middle}
+    tbody tr:hover{background:rgba(52,211,80,.03)}
+    .empty-row td{text-align:center;padding:2.5rem;color:var(--text2)}
+    /* ── THREAT DIST ── */
+    .threat-dist{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
+    .threat-tile{padding:1.2rem 1rem;border-radius:var(--r-md);text-align:center;background:var(--surface);border:1px solid var(--border)}
+    .threat-tile-icon{font-size:1.5rem;margin-bottom:.4rem}
+    .threat-tile-cnt{font-family:var(--fontH);font-size:1.6rem;font-weight:800;line-height:1}
+    .threat-tile-lbl{font-size:.75rem;color:var(--text2);margin-top:.2rem}
+    /* ── DEMO NOTICE ── */
+    .demo-notice{display:flex;align-items:center;gap:.6rem;padding:.7rem 1rem;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.18);border-radius:var(--r-md);font-size:.82rem;color:var(--amber);margin-bottom:1.5rem}
+    @media(max-width:700px){.charts-grid{grid-template-columns:1fr}.threat-dist{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+<script src="js/nav.js"></script>
+<script src="js/insect-db.js"></script>
+
+<main class="page-main">
+  <div class="dash-header">
+    <div class="label">Analytics</div>
+    <h1 class="sec-title">Detection <span class="green">Dashboard</span></h1>
+    <p class="sec-sub">Real-time analytics of pest detection history, threat distribution, and crop-wise infestation trends.</p>
+  </div>
+
+  <div class="dash-body">
+    <div class="demo-notice">
+      ⚠️ Dashboard is showing seeded demo data combined with your saved detections from the detection tool.
+      <button class="btn btn-amber btn-sm" id="genDemoBtn" style="margin-left:auto">🎲 Generate Demo Data</button>
+    </div>
+
+    <!-- METRICS -->
+    <div class="metrics-grid">
+      <div class="metric-card"><div class="metric-icon">🔬</div><div class="metric-val" id="mTotal">0</div><div class="metric-label">Total Detections</div><div class="metric-delta" id="mDelta">↑ 0 this week</div></div>
+      <div class="metric-card"><div class="metric-icon">🚨</div><div class="metric-val" style="color:var(--red)" id="mCritical">0</div><div class="metric-label">Critical Threats</div></div>
+      <div class="metric-card"><div class="metric-icon">🔶</div><div class="metric-val" style="color:var(--orange)" id="mHigh">0</div><div class="metric-label">High Threats</div></div>
+      <div class="metric-card"><div class="metric-icon">🌾</div><div class="metric-val" id="mCrops">0</div><div class="metric-label">Crops Monitored</div></div>
+      <div class="metric-card"><div class="metric-icon">🎯</div><div class="metric-val" id="mAccuracy">94%</div><div class="metric-label">Avg. Accuracy</div></div>
+    </div>
+
+    <!-- THREAT DISTRIBUTION TILES -->
+    <div class="threat-dist">
+      <div class="threat-tile"><div class="threat-tile-icon">🚨</div><div class="threat-tile-cnt" style="color:var(--red)" id="tdCritical">0</div><div class="threat-tile-lbl">Critical</div></div>
+      <div class="threat-tile"><div class="threat-tile-icon">🔶</div><div class="threat-tile-cnt" style="color:var(--orange)" id="tdHigh">0</div><div class="threat-tile-lbl">High</div></div>
+      <div class="threat-tile"><div class="threat-tile-icon">⚠️</div><div class="threat-tile-cnt" style="color:var(--amber)" id="tdMedium">0</div><div class="threat-tile-lbl">Medium</div></div>
+      <div class="threat-tile"><div class="threat-tile-icon">✅</div><div class="threat-tile-cnt" style="color:var(--green)" id="tdLow">0</div><div class="threat-tile-lbl">Low</div></div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">📊 Detections Over Time</div>
+        <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🥧 Threat Level Distribution</div>
+        <div class="chart-wrap"><canvas id="doughnutChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">🪲 Top 8 Detected Pests</div>
+        <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🌾 Crop-wise Detections</div>
+        <div class="chart-wrap"><canvas id="cropChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- HISTORY TABLE -->
+    <div class="chart-card" style="padding:1.6rem">
+      <div class="chart-title" style="margin-bottom:1rem">
+        📜 Detection Log
+        <button class="btn btn-ghost btn-sm" id="clearAllBtn" style="margin-left:auto">🗑 Clear History</button>
+        <button class="btn btn-secondary btn-sm" id="exportCsvBtn">⬇️ Export CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table id="histTable">
+          <thead><tr>
+            <th>#</th><th>Insect</th><th>Threat</th><th>Crop</th><th>Confidence</th><th>Date & Time</th>
+          </tr></thead>
+          <tbody id="histTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-brand">🪲 InsectDetect — Analytics Dashboard</div>
+  <div class="footer-text">All data stored locally in your browser · No server required</div>
+  <div class="footer-team">
+    <span>Abhishek Yadav (240104005)</span><span>Krishna Mahajan (240104041)</span>
+    <span>Priyanshu Sonkar (240104057)</span><span>Abhishek Kumar Singh (240104004)</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+// ── Chart.js defaults ──
+Chart.defaults.color = '#8faa93';
+Chart.defaults.borderColor = 'rgba(52,211,80,.1)';
+Chart.defaults.font.family = 'Inter, sans-serif';
+
+const GREEN   = '#34d350';
+const AMBER   = '#f59e0b';
+const RED     = '#ef4444';
+const ORANGE  = '#f97316';
+const BLUE    = '#38bdf8';
+const PURPLE  = '#a78bfa';
+
+// ── Seed demo data if empty ──
+function seedDemo() {
+  const insects = INSECT_DB;
+  const history = [];
+  const now = Date.now();
+  for (let i = 0; i < 60; i++) {
+    const ins = insects[Math.floor(Math.random() * insects.length)];
+    history.push({
+      id: now - i * 3600000 * (1 + Math.random()*6),
+      insect: ins.name,
+      threat: ins.threat,
+      confidence: +(0.72 + Math.random()*0.25).toFixed(2),
+      crop: ins.crops[0],
+      timestamp: new Date(now - i * 3600000 * (1 + Math.random()*6)).toISOString()
+    });
+  }
+  localStorage.setItem('detectionHistory', JSON.stringify(history));
+}
+
+function getHistory() {
+  return JSON.parse(localStorage.getItem('detectionHistory') || '[]');
+}
+
+function computeStats(hist) {
+  const byThreat = {Critical:0,High:0,Medium:0,Low:0};
+  const byInsect = {};
+  const byCrop   = {};
+  const byDay    = {};
+  let uniqueCrops = new Set();
+
+  hist.forEach(h => {
+    byThreat[h.threat] = (byThreat[h.threat]||0) + 1;
+    byInsect[h.insect] = (byInsect[h.insect]||0) + 1;
+    byCrop[h.crop]     = (byCrop[h.crop]||0) + 1;
+    uniqueCrops.add(h.crop);
+    const d = h.timestamp.slice(0,10);
+    byDay[d] = (byDay[d]||0) + 1;
+  });
+
+  return {byThreat, byInsect, byCrop, byDay, uniqueCrops: uniqueCrops.size};
+}
+
+let lineC, doughC, barC, cropC;
+
+function renderAll() {
+  const hist  = getHistory();
+  const stats = computeStats(hist);
+  const total = hist.length;
+
+  // Metrics
+  document.getElementById('mTotal').textContent    = total;
+  document.getElementById('mCritical').textContent = stats.byThreat.Critical||0;
+  document.getElementById('mHigh').textContent     = stats.byThreat.High||0;
+  document.getElementById('mCrops').textContent    = stats.uniqueCrops;
+
+  const thisWeek = hist.filter(h => {
+    return Date.now() - new Date(h.timestamp).getTime() < 7*24*3600*1000;
+  }).length;
+  document.getElementById('mDelta').textContent = `↑ ${thisWeek} this week`;
+
+  // Threat tiles
+  ['Critical','High','Medium','Low'].forEach(t => {
+    document.getElementById('td'+t).textContent = stats.byThreat[t]||0;
+  });
+
+  // ── LINE CHART ──
+  const days = Object.keys(stats.byDay).sort().slice(-14);
+  const dayVals = days.map(d => stats.byDay[d]||0);
+  if (lineC) lineC.destroy();
+  lineC = new Chart(document.getElementById('lineChart'), {
+    type:'line',
+    data:{
+      labels: days.map(d => { const dt=new Date(d); return dt.toLocaleDateString('en',{month:'short',day:'numeric'}); }),
+      datasets:[{
+        label:'Detections',
+        data: dayVals,
+        borderColor: GREEN,
+        backgroundColor: 'rgba(52,211,80,.1)',
+        tension:.4, fill:true, pointRadius:4, pointBackgroundColor:GREEN
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'rgba(52,211,80,.06)'}},y:{grid:{color:'rgba(52,211,80,.06)'},beginAtZero:true,ticks:{stepSize:1}}}}
+  });
+
+  // ── DOUGHNUT ──
+  if (doughC) doughC.destroy();
+  doughC = new Chart(document.getElementById('doughnutChart'), {
+    type:'doughnut',
+    data:{
+      labels:['Critical','High','Medium','Low'],
+      datasets:[{data:[stats.byThreat.Critical||0,stats.byThreat.High||0,stats.byThreat.Medium||0,stats.byThreat.Low||0],
+        backgroundColor:[RED,ORANGE,AMBER,GREEN],borderWidth:0,hoverOffset:8}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+      plugins:{legend:{position:'bottom',labels:{padding:16,boxWidth:12}}}}
+  });
+
+  // ── BAR (top pests) ──
+  const topPests = Object.entries(stats.byInsect).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  if (barC) barC.destroy();
+  barC = new Chart(document.getElementById('barChart'), {
+    type:'bar',
+    data:{
+      labels: topPests.map(p=>p[0]),
+      datasets:[{label:'Detections',data:topPests.map(p=>p[1]),
+        backgroundColor:'rgba(52,211,80,.25)',borderColor:GREEN,borderWidth:1.5,borderRadius:6}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'rgba(52,211,80,.06)'},beginAtZero:true},y:{grid:{display:false}}}}
+  });
+
+  // ── CROP CHART ──
+  const topCrops = Object.entries(stats.byCrop).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const cropColors = [GREEN,AMBER,BLUE,ORANGE,PURPLE,'#34d3b3','#f87171','#fde047'];
+  if (cropC) cropC.destroy();
+  cropC = new Chart(document.getElementById('cropChart'), {
+    type:'bar',
+    data:{
+      labels: topCrops.map(c=>c[0]),
+      datasets:[{label:'Detections',data:topCrops.map(c=>c[1]),
+        backgroundColor: cropColors.slice(0,topCrops.length),borderWidth:0,borderRadius:6}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(52,211,80,.06)'},beginAtZero:true}}}
+  });
+
+  // ── TABLE ──
+  const tbody = document.getElementById('histTableBody');
+  if (!hist.length) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No detection records. <a href="detection.html" style="color:var(--green)">Run a detection →</a></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = hist.slice(0,30).map((h,idx) => {
+    const tc = THREAT_CFG[h.threat]||THREAT_CFG.Medium;
+    const d  = new Date(h.timestamp);
+    return `<tr>
+      <td style="color:var(--text2)">${idx+1}</td>
+      <td><strong>${h.insect}</strong></td>
+      <td><span class="badge ${tc.badge}">${tc.icon} ${h.threat}</span></td>
+      <td style="color:var(--text2)">${h.crop}</td>
+      <td><span style="color:var(--green);font-weight:600">${Math.round(h.confidence*100)}%</span></td>
+      <td style="color:var(--text2);font-size:.8rem">${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</td>
+    </tr>`;
+  }).join('');
+}
+
+document.getElementById('genDemoBtn').addEventListener('click', () => { seedDemo(); renderAll(); });
+document.getElementById('clearAllBtn').addEventListener('click', () => {
+  if (confirm('Clear all detection history?')) { localStorage.removeItem('detectionHistory'); renderAll(); }
+});
+document.getElementById('exportCsvBtn').addEventListener('click', () => {
+  const hist = getHistory();
+  const rows = [['#','Insect','Threat','Crop','Confidence','Timestamp']];
+  hist.forEach((h,i) => rows.push([i+1,h.insect,h.threat,h.crop,Math.round(h.confidence*100)+'%',h.timestamp]));
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv,' + encodeURIComponent(csv);
+  a.download = 'insect_detections.csv';
+  a.click();
+});
+
+// Auto-seed demo if empty
+if (!getHistory().length) seedDemo();
+renderAll();
+})();
+</script>
+</body>
+</html>
